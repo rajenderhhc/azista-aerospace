@@ -1,64 +1,5 @@
-// import React, { useCallback, useEffect, useState } from "react";
-// import Select from "react-select";
-// import Cookies from "js-cookie";
-
-// import ErrorHandler from "../../../utils/errorhandler";
-// import axios from "axios";
-
-// const DistrictDropDown = (props) => {
-//   const {
-//     Disctrict,
-//     setDisctrict,
-//     profileDisctricts,
-//     DisctrictError,
-//     setDisctrictError,
-//   } = props;
-
-//   const options = profileDisctricts.map((d) => ({
-//     value: d.value,
-//     label: d.name,
-//   }));
-
-//   return (
-//     <div>
-//       <label htmlFor="District" className="label-primary">
-//         District
-//       </label>
-//       <Select
-//         inputId="District"
-//         options={options}
-//         value={profileDisctricts.find((d) => d.value === Disctrict)} // fallback to first option
-//         onChange={(option) => {
-//           setDisctrict(option.value);
-//         }}
-//         isSearchable
-//         placeholder="Select State "
-//         styles={{
-//           control: (base) => ({
-//             ...base,
-//             borderRadius: "1rem",
-//             minHeight: "40px",
-//           }),
-//           menu: (base) => ({
-//             ...base,
-//             zIndex: 1000,
-//             position: "absolute",
-//           }),
-//         }}
-//       />
-//       {DisctrictError ? (
-//         <span className="text-danger">*please District stations</span>
-//       ) : (
-//         <span></span>
-//       )}
-//     </div>
-//   );
-// };
-
-// export default DistrictDropDown;
-
 import React from "react";
-import Select from "react-select";
+import Select, { components } from "react-select";
 
 const DistrictDropDown = ({
   District,
@@ -66,41 +7,126 @@ const DistrictDropDown = ({
   profileDistricts,
   districtError,
 }) => {
+  // Add "Select All" at the top
   const options = profileDistricts.map((d) => ({
     value: d.value,
     label: d.name,
   }));
+
+  // const handleSelectChange = (selectedOptions) => {
+  //   if (!selectedOptions || selectedOptions.length === 0) {
+  //     setDistrict([]);
+  //     return;
+  //   }
+
+  //   const isSelectAllSelected = selectedOptions.some(
+  //     (opt) => opt.value === "0"
+  //   );
+
+  //   if (isSelectAllSelected) {
+  //     // Select all (except duplicate "Select All" itself)
+  //     setDistrict(options);
+  //   } else if (selectedOptions.length === options.length - 1) {
+  //     // If all districts selected manually, include Select All too
+  //     setDistrict(options);
+  //   } else {
+  //     // Normal selection (exclude Select All if present)
+  //     const filtered = selectedOptions.filter((opt) => opt.value !== "0");
+  //     setDistrict(filtered);
+  //   }
+  // };
+
+  // Custom checkbox option
+
+  const handleSelectChange = (selectedOptions) => {
+    //setStationError(false);
+
+    if (!selectedOptions) {
+      // if all cleared
+      setDistrict([{ value: "0", label: "All" }]);
+      return;
+    }
+
+    const hasSelectAll = selectedOptions.some((opt) => opt.value === "0");
+    const isSelectAllPreviouslySelected = District.some(
+      (opt) => opt.value === "0"
+    );
+
+    if (hasSelectAll && !isSelectAllPreviouslySelected) {
+      // "Select All" just got selected → select everything
+      setDistrict(options);
+    } else if (!hasSelectAll && isSelectAllPreviouslySelected) {
+      // "Select All" just got unselected → clear everything
+      setDistrict([]);
+    } else {
+      // Normal selection logic
+      const filtered = selectedOptions.filter((opt) => opt.value !== "0");
+      setDistrict(filtered);
+    }
+  };
+
+  const CustomOption = (props) => {
+    const { data, isSelected, innerRef, innerProps } = props;
+    return (
+      <div
+        ref={innerRef}
+        {...innerProps}
+        className="custom-option ms-1 d-flex align-items-center"
+      >
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={() => null}
+          className="form-check-input me-2"
+        />
+        <label className="m-0">{data.label}</label>
+      </div>
+    );
+  };
+
+  // Custom MultiValue (optional, to simplify chip display)
+  const MultiValue = (props) => {
+    const { data } = props;
+    if (data.value === "0") return null; // hide "Select All" tag
+    return <components.MultiValue {...props} />;
+  };
 
   return (
     <div>
       <label htmlFor="District" className="label-primary">
         District
       </label>
-      <Select
-        inputId="District"
-        options={options}
-        value={options.find((d) => d.value === District) || null}
-        onChange={(option) => setDistrict(option.value)}
-        isSearchable
-        placeholder="Select District"
-        styles={{
-          control: (base, state) => ({
-            ...base,
-            borderRadius: "1rem",
-            minHeight: "40px",
-            borderColor: districtError ? "red" : base.borderColor,
-            boxShadow: state.isFocused ? "0 0 0 1px #2684FF" : "none",
-            "&:hover": {
-              borderColor: districtError ? "red" : "#2684FF",
-            },
-          }),
-          menu: (base) => ({
-            ...base,
-            zIndex: 1000,
-            position: "absolute",
-          }),
-        }}
-      />
+      <div className="slect-drop-container">
+        <Select
+          id="District"
+          options={options}
+          value={District}
+          onChange={handleSelectChange}
+          isMulti
+          isSearchable
+          placeholder="Select districts..."
+          closeMenuOnSelect={false}
+          hideSelectedOptions={false}
+          components={{ Option: CustomOption, MultiValue }}
+          styles={{
+            control: (base, state) => ({
+              ...base,
+              border: "none",
+              outline: "none",
+              boxShadow: "none",
+              minHeight: "1.9rem",
+              height: "1.9rem",
+              overflow: "auto",
+            }),
+            menu: (base) => ({
+              ...base,
+              zIndex: 1000,
+              position: "absolute",
+              width: "180%",
+            }),
+          }}
+        />
+      </div>
       {districtError && (
         <span className="text-danger">*Please select a district</span>
       )}

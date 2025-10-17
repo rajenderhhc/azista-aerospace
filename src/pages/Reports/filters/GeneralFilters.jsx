@@ -47,15 +47,17 @@ const GeneralFilters = ({
             districtError={districtError}
           />
         </div>
-        <div className="col-12 col-md-3 mb-2">
-          <BlockDropDown
-            Block={Block}
-            setBlock={setBlock}
-            districtBlocks={districtBlocks}
-            blockError={blockError}
-            setBlockError={setBlockError}
-          />
-        </div>
+        {districtBlocks.length > 0 && (
+          <div className="col-12 col-md-3 mb-2">
+            <BlockDropDown
+              Block={Block}
+              setBlock={setBlock}
+              districtBlocks={districtBlocks}
+              blockError={blockError}
+              setBlockError={setBlockError}
+            />
+          </div>
+        )}
       </>
     )}
     <div className="col-12 col-md-3 mb-2">

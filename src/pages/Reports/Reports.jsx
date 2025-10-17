@@ -47,7 +47,7 @@ const Reports = () => {
 
   /// KA FILTERS
 
-  const [District, setDistrict] = useState("0");
+  const [District, setDistrict] = useState([{ value: "0", label: "All" }]);
   const [profileDistricts, setProfileDistricts] = useState([]);
   const [districtError, setDistrictError] = useState("");
   const [Block, setBlock] = useState("0");
@@ -81,7 +81,7 @@ const Reports = () => {
   const getDistricts = async (profileId) => {
     try {
       ErrorHandler.onLoading();
-      setDistrict("0");
+      setDistrict([{ value: "0", label: "All" }]);
       setProfileDistricts([]);
       const formdata = new FormData();
       formdata.append("profileIds", profileId);
@@ -107,13 +107,16 @@ const Reports = () => {
       if (!profileId || !district) return; // guard clause
 
       try {
-        ErrorHandler.onLoading();
+        // ErrorHandler.onLoading();
         setBlock("0");
         setDistrictBlocks([]);
-
+        const disctricts = district
+          .filter((o) => o.value !== "0")
+          .map((opt) => opt.value)
+          .join(",");
         const formdata = new FormData();
         formdata.append("profileIds", profileId);
-        formdata.append("districtsName", district);
+        formdata.append("districtsName", disctricts);
 
         const { data } = await axios.post(
           `${baseUrl}/Report/Report/GetStationBlocks`,
@@ -124,7 +127,7 @@ const Reports = () => {
         );
 
         ErrorHandler.onLoadingClose();
-        console.log(data, "blocks");
+
         setDistrictBlocks(data?.result ?? []);
       } catch (error) {
         ErrorHandler.onLoadingClose();
@@ -137,12 +140,17 @@ const Reports = () => {
   const getMyStations = async (profileId, district, Block) => {
     if (reportType !== "gn") return;
     try {
-      ErrorHandler.onLoading();
+      //ErrorHandler.onLoading();
       setSelectedStations([]);
       setProfileStations([]);
+      const disctricts = district
+        .filter((o) => o.value !== "0")
+        .map((opt) => opt.value)
+        .join(",");
+
       const formdata = new FormData();
       formdata.append("profileIds", profileId);
-      formdata.append("districtsName", district);
+      formdata.append("districtsName", disctricts);
       formdata.append("blocksName", Block);
 
       const { data } = await axios.post(
@@ -178,11 +186,16 @@ const Reports = () => {
 
   const fetchGeneralReport = async () => {
     setReportsData([]);
-    console.log(selectedStations);
+
     const ids = selectedStations
       .filter((o) => o.value !== "0")
       .map((opt) => opt.value)
       .join(",");
+
+    const disctricts = District.filter((o) => o.value !== "0")
+      .map((opt) => opt.value)
+      .join(",");
+
     const { formDate, toDate } = getDatebyInputChange();
     if (!selectedStations.length) return setStationError(true);
     if (!formDate || !toDate) return alert("Please select date");
@@ -195,7 +208,7 @@ const Reports = () => {
       formdata.append("StationIds", ids);
       formdata.append("fromDate", formDate);
       formdata.append("toDate", toDate);
-      formdata.append("District", District);
+      formdata.append("District", disctricts);
       formdata.append("Block", Block);
 
       const { data } = await axios.post(
@@ -223,7 +236,7 @@ const Reports = () => {
       }
     } catch (error) {
       setLoading(false);
-      console.log(error);
+
       ErrorHandler.onError(error);
     }
   };
