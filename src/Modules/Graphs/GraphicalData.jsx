@@ -59,8 +59,6 @@ const GraphicalData = ({ selectDateType, detailedData, overviewData }) => {
     return units;
   };
 
-  console.log(detailedData);
-
   return (
     <>
       <ZoomCtrlComp setZoomFactor={setZoomFactor} />

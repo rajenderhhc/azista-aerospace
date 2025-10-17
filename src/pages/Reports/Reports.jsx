@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import dayjs from "dayjs";
@@ -20,7 +20,7 @@ const Reports = () => {
   );
   const { profileDetailsList } = userData;
 
-  const { isRjProfile } = useStationProfile();
+  const { isRjProfile, isKaranataka } = useStationProfile();
 
   const getCurrentHourTime = () => {
     const now = new Date();
@@ -44,6 +44,15 @@ const Reports = () => {
   const [filterType, setFilterType] = useState("c");
   const [selectedTimes, onChangeTime] = useState([]);
   const [selectedDate, setSelectedDate] = useState(dayjs());
+
+  /// KA FILTERS
+
+  const [District, setDistrict] = useState("0");
+  const [profileDistricts, setProfileDistricts] = useState([]);
+  const [districtError, setDistrictError] = useState("");
+  const [Block, setBlock] = useState("0");
+  const [districtBlocks, setDistrictBlocks] = useState([]);
+  const [blockError, setBlockError] = useState("");
 
   const baseUrl = process.env.REACT_APP_BASE_URL;
   const token = Cookies.get(process.env.REACT_APP_JWT_TOKEN);
@@ -69,16 +78,75 @@ const Reports = () => {
     }
   };
 
-  const getMyStations = async (profileId) => {
+  const getDistricts = async (profileId) => {
+    try {
+      ErrorHandler.onLoading();
+      setDistrict("0");
+      setProfileDistricts([]);
+      const formdata = new FormData();
+      formdata.append("profileIds", profileId);
+
+      const { data } = await axios.post(
+        `${baseUrl}/Report/Report/GetStationDistricts`,
+        formdata,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      ErrorHandler.onLoadingClose();
+      setProfileDistricts(data?.result ?? []);
+    } catch (error) {
+      ErrorHandler.onLoadingClose();
+      ErrorHandler.onError(error);
+    }
+  };
+
+  const getDistrictsBlocks = useCallback(
+    async (profileId, district) => {
+      if (!profileId || !district) return; // guard clause
+
+      try {
+        ErrorHandler.onLoading();
+        setBlock("0");
+        setDistrictBlocks([]);
+
+        const formdata = new FormData();
+        formdata.append("profileIds", profileId);
+        formdata.append("districtsName", district);
+
+        const { data } = await axios.post(
+          `${baseUrl}/Report/Report/GetStationBlocks`,
+          formdata,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+
+        ErrorHandler.onLoadingClose();
+        console.log(data, "blocks");
+        setDistrictBlocks(data?.result ?? []);
+      } catch (error) {
+        ErrorHandler.onLoadingClose();
+        ErrorHandler.onError(error);
+      }
+    },
+    [token] // only re-create when token changes
+  );
+
+  const getMyStations = async (profileId, district, Block) => {
     if (reportType !== "gn") return;
     try {
       ErrorHandler.onLoading();
       setSelectedStations([]);
       setProfileStations([]);
       const formdata = new FormData();
-      formdata.append("profileId", profileId);
+      formdata.append("profileIds", profileId);
+      formdata.append("districtsName", district);
+      formdata.append("blocksName", Block);
+
       const { data } = await axios.post(
-        `${baseUrl}/Admin/Station/GetAllStations`,
+        `${baseUrl}/Report/Report/GetStations`, //Admin/Station/GetAllStations
         formdata,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -87,7 +155,7 @@ const Reports = () => {
       ErrorHandler.onLoadingClose();
 
       if (data.statusCode === 200) {
-        setProfileStations(data.result);
+        setProfileStations(data?.result ?? []);
       } else {
         ErrorHandler.onError({ message: data.message || "Unknown error" });
       }
@@ -98,11 +166,23 @@ const Reports = () => {
   };
 
   useEffect(() => {
-    getMyStations(selectedProfile);
+    getDistricts(selectedProfile);
   }, [selectedProfile]);
 
+  useEffect(() => {
+    getDistrictsBlocks(selectedProfile, District);
+  }, [selectedProfile, District]);
+  useEffect(() => {
+    getMyStations(selectedProfile, District, Block);
+  }, [selectedProfile, District, Block]);
+
   const fetchGeneralReport = async () => {
-    const ids = selectedStations.map((opt) => opt.value).join(",");
+    setReportsData([]);
+    console.log(selectedStations);
+    const ids = selectedStations
+      .filter((o) => o.value !== "0")
+      .map((opt) => opt.value)
+      .join(",");
     const { formDate, toDate } = getDatebyInputChange();
     if (!selectedStations.length) return setStationError(true);
     if (!formDate || !toDate) return alert("Please select date");
@@ -112,9 +192,11 @@ const Reports = () => {
       setShowNodata(true);
 
       const formdata = new FormData();
-      formdata.append("stationIds", ids);
+      formdata.append("StationIds", ids);
       formdata.append("fromDate", formDate);
       formdata.append("toDate", toDate);
+      formdata.append("District", District);
+      formdata.append("Block", Block);
 
       const { data } = await axios.post(
         `${baseUrl}/Report/Report/DataReport`,
@@ -123,8 +205,9 @@ const Reports = () => {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
-      setLoading(false);
+
       if (data.statusCode === 200) {
+        setLoading(false);
         setReportsData(data.result);
         const profile = profileDetailsList.find(
           (p) => p.profileID === selectedProfile
@@ -135,10 +218,12 @@ const Reports = () => {
             : `${selectedStations[0]?.label}-${formDate}-${toDate}.csv`;
         setFileName(filename);
       } else {
+        setLoading(false);
         ErrorHandler.onError({ message: data.message || "Unknown error" });
       }
     } catch (error) {
       setLoading(false);
+      console.log(error);
       ErrorHandler.onError(error);
     }
   };
@@ -281,6 +366,18 @@ const Reports = () => {
           selectedDate,
           setSelectedDate,
           reportsData,
+          // ka filters
+          isKaranataka,
+          District,
+          setDistrict,
+          profileDistricts,
+          districtError,
+          setDistrictError,
+          Block,
+          setBlock,
+          districtBlocks,
+          blockError,
+          setBlockError,
         })}
 
         <div className="col-12 col-md-2 mt-3">

@@ -10,7 +10,7 @@ const MainLayout = () => {
   const [showSidebar, setShowSidebar] = useState(true);
   const toggleSidebar = () => setShowSidebar(!showSidebar);
 
-  const { setIsRjProfile } = useStationProfile();
+  const { setIsRjProfile, setIsKaranataka } = useStationProfile();
 
   const userData = JSON.parse(
     localStorage.getItem(process.env.REACT_APP_ADMIN_KEY)
@@ -25,9 +25,15 @@ const MainLayout = () => {
       );
     };
 
+    const iskarnatak = profileDetailsList.some((p) =>
+      p.profileName.toLowerCase().includes("wrd-karnatak")
+    );
+
     const isRjProfile = showReportType();
+
     setIsRjProfile(isRjProfile);
-  }, [profileDetailsList, setIsRjProfile]);
+    setIsKaranataka(iskarnatak);
+  }, [profileDetailsList, setIsRjProfile, setIsKaranataka]);
 
   return (
     <div className="webpage">
