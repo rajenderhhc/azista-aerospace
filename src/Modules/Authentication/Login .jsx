@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
-import Azistalogo from "../../images/Emblem_Rajasthan.png";
+import Azistalogo from "../../images/azista.png";
 import ErrorHandler from "../../utils/errorhandler";
 import "./login.css";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -155,7 +155,7 @@ const Login = () => {
                 placeholder="name@example.com"
                 autoComplete="email"
               />
-              <label htmlFor="emailAddress">Email Address</label>
+              <label htmlFor="emailAddress">User Name</label>
             </div>
 
             <div className="password-cont w-100">
@@ -163,7 +163,7 @@ const Login = () => {
                 <input
                   type={showPassword ? "text" : "password"}
                   id="password"
-                  minLength={5}
+                  minLength={2}
                   maxLength={12}
                   className="form-control login-input"
                   value={userData.password}

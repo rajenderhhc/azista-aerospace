@@ -13,6 +13,7 @@ export const StationProfileProvider = ({ children }) => {
   );
 
   const [isRjProfile, setIsRjProfile] = useState(false);
+  const [isKaranataka, setIsKaranataka] = useState(false);
 
   return (
     <StationProfileContext.Provider
@@ -23,6 +24,8 @@ export const StationProfileProvider = ({ children }) => {
         setActiveProfileId,
         isRjProfile,
         setIsRjProfile,
+        isKaranataka,
+        setIsKaranataka,
       }}
     >
       {children}

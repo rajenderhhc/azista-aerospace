@@ -37,12 +37,26 @@ const ResizeHandler = () => {
   return null;
 };
 
-const RecenterMap = ({ center }) => {
+// const RecenterMap = ({ center }) => {
+//   const map = useMap();
+
+//   useEffect(() => {
+//     if (center) {
+//       map.setView(center, map.getZoom(), { animate: true });
+//     }
+//   }, [center, map]);
+
+//   return null;
+// };
+
+const RecenterMapOnce = ({ center }) => {
   const map = useMap();
+  const hasCentered = useRef(false);
 
   useEffect(() => {
-    if (center) {
-      map.setView(center, map.getZoom(), { animate: true });
+    if (!hasCentered.current && center) {
+      map.setView(center, map.getZoom(), { animate: false });
+      hasCentered.current = true;
     }
   }, [center, map]);
 
@@ -143,8 +157,9 @@ const MapEmbed = ({
         attributionControl={true}
         ref={mapRef}
       >
-        <RecenterMap center={centerCoordinates} />
+        {/* <RecenterMap center={centerCoordinates} /> */}
         <ResizeHandler />
+        <RecenterMapOnce center={centerCoordinates} />
         <LayersControl position="topleft">
           <BaseLayer checked name="Normal View">
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />

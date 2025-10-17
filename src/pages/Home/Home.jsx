@@ -4,9 +4,13 @@ import Cookies from "js-cookie";
 
 import ErrorHandler from "../../utils/errorhandler";
 import MapEmbed from "../../components/MapEmbed";
+import { useStationProfile } from "../../context/stationContext";
+import Widgets from "./Widgets";
 
 const Home = () => {
   const [locations, setLocations] = useState([]);
+
+  const { isKaranataka } = useStationProfile();
 
   const getMyStations = useCallback(async () => {
     const baseUrl = process.env.REACT_APP_BASE_URL;
@@ -46,10 +50,11 @@ const Home = () => {
 
   return (
     <div className="mainContInfo">
+      {isKaranataka && <Widgets />}
       {locations.length > 0 ? (
         <MapEmbed
           locations={locations}
-          height={"85vh"}
+          height={isKaranataka ? "72vh" : "85vh"}
           Zoom={locations.length > 16 ? 6 : 10}
           viewSummary={true}
         />
